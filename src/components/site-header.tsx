@@ -1,4 +1,3 @@
-
 "use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
@@ -260,10 +259,24 @@ if (!authUser) {
     event.preventDefault();
     const query = search.trim();
 
-    if (!query) return;
+    console.log(query)
+    const params = new URLSearchParams();
+
+    if(query){
+      params.set("q", query)
+
+    }else return;
 
     setMobileOpen(false);
-    router.push(`/?search=${encodeURIComponent(query)}`);
+
+    // router.push(`/?search=${encodeURIComponent(query)}`);
+
+  
+    console.log(params)
+
+    window.location.href = params.toString()
+      ? `/search?${params.toString()}`
+      : "/search";
   };
 
   const accountMenuItems = [

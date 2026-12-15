@@ -71,6 +71,7 @@ export default function SiteHeader() {
   useEffect(() => {
     try {
       const saved = localStorage.getItem(LANGUAGE_KEY);
+
       if (saved === "bn" || saved === "en") {
         setLanguage(saved);
       }
@@ -82,8 +83,13 @@ export default function SiteHeader() {
   // Load Supabase user and profile
   useEffect(() => {
     let mounted = true;
+    let loading = false;
 
     const loadUser = async () => {
+      if (!mounted || loading) return;
+
+      loading = true;
+
       try {
         const savedUser = localStorage.getItem(CURRENT_USER_KEY);
 
@@ -95,26 +101,35 @@ export default function SiteHeader() {
           }
         }
 
-       
-const {
-  data: { session },
-  error: sessionError,
-} = await supabase.auth.getSession();
+        const {
+          data: { session },
+          error: sessionError,
+        } = await supabase.auth.getSession();
 
-if (!mounted) return;
+        if (!mounted) return;
 
-if (sessionError) {
-  console.error("Auth session loading error:", sessionError.message);
-}
+        if (sessionError) {
+          if (
+            !sessionError.message?.includes(
+              "Refresh result discarded"
+            )
+          ) {
+            console.warn(
+              "Auth session loading warning:",
+              sessionError.message
+            );
+          }
 
-const authUser = session?.user ?? null;
+          return;
+        }
 
-if (!authUser) {
-  setUser(null);
-  localStorage.removeItem(CURRENT_USER_KEY);
-  return;
-}
+        const authUser = session?.user ?? null;
 
+        if (!authUser) {
+          setUser(null);
+          localStorage.removeItem(CURRENT_USER_KEY);
+          return;
+        }
 
         const { data: profile, error: profileError } = await supabase
           .from("profiles")
@@ -122,14 +137,18 @@ if (!authUser) {
           .eq("id", authUser.id)
           .maybeSingle();
 
-        if (profileError) {
-          console.error("Profile loading error:", profileError.message);
-        }
-
         if (!mounted) return;
+
+        if (profileError) {
+          console.error(
+            "Profile loading error:",
+            profileError.message
+          );
+        }
 
         const firstName = authUser.user_metadata?.first_name || "";
         const lastName = authUser.user_metadata?.last_name || "";
+
         const metadataName =
           authUser.user_metadata?.name ||
           `${firstName} ${lastName}`.trim();
@@ -154,9 +173,17 @@ if (!authUser) {
         };
 
         setUser(currentUser);
-        localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(currentUser));
+
+        localStorage.setItem(
+          CURRENT_USER_KEY,
+          JSON.stringify(currentUser)
+        );
       } catch (error) {
-        console.error("Header user loading error:", error);
+        if (mounted) {
+          console.error("Header user loading error:", error);
+        }
+      } finally {
+        loading = false;
       }
     };
 
@@ -166,24 +193,29 @@ if (!authUser) {
       void loadUser();
     };
 
-    window.addEventListener("shromobazar-user-updated", handleUserUpdated);
+    window.addEventListener(
+      "shromobazar-user-updated",
+      handleUserUpdated
+    );
 
     return () => {
       mounted = false;
+
       window.removeEventListener(
         "shromobazar-user-updated",
-        handleUserUpdated,
+        handleUserUpdated
       );
     };
   }, []);
 
-  // Close menus when navigating or clicking outside
+  // Close menus when navigating
   useEffect(() => {
     setAccountMenuOpen(false);
     setLanguageMenuOpen(false);
     setMobileOpen(false);
   }, [pathname]);
 
+  // Close menus outside click and Escape
   useEffect(() => {
     const handleOutsideClick = (event: MouseEvent | TouchEvent) => {
       const target = event.target as Node;
@@ -249,6 +281,7 @@ if (!authUser) {
       setUser(null);
       setAccountMenuOpen(false);
       setMobileOpen(false);
+
       window.location.href = "/";
     } catch (error) {
       console.error("Logout failed:", error);
@@ -257,6 +290,7 @@ if (!authUser) {
 
   const handleSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+
     const query = search.trim();
 
     console.log(query)
@@ -279,10 +313,11 @@ if (!authUser) {
       : "/search";
   };
 
+  // Account dropdown items
   const accountMenuItems = [
     {
-      href: "/account",
-      label: isBn ? "আমার অ্যাকাউন্ট" : "My Account",
+      href: "/profile",
+      label: isBn ? "আমার প্রোফাইল" : "My Profile",
       icon: User,
     },
     {
@@ -304,9 +339,11 @@ if (!authUser) {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-slate-200/80 bg-white/95 shadow-[0_6px_24px_rgba(15,23,42,0.08)] backdrop-blur-xl">
+
       {/* TOP HEADER */}
       <div className="mx-auto flex min-h-[60px] max-w-[1600px] items-center gap-2 px-2.5 py-2 sm:min-h-[72px] sm:gap-3 sm:px-5 lg:px-7">
-        {/* LOGO — preserve existing asset */}
+
+        {/* LOGO */}
         <Link
           href="/"
           onClick={() => {
@@ -329,6 +366,7 @@ if (!authUser) {
         >
           <div className="relative flex h-9 w-full items-center overflow-hidden rounded-full border border-orange-300 bg-white shadow-sm ring-1 ring-blue-100 focus-within:border-orange-400">
             <Search className="ml-3.5 h-4 w-4 shrink-0 text-blue-500" />
+
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
@@ -339,6 +377,7 @@ if (!authUser) {
               }
               className="min-w-0 flex-1 bg-transparent px-2.5 text-xs font-medium text-slate-700 outline-none placeholder:text-slate-400"
             />
+
             <button
               type="submit"
               aria-label="Search"
@@ -351,6 +390,7 @@ if (!authUser) {
 
         {/* RIGHT ACTIONS */}
         <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
+
           {/* DESKTOP LANGUAGE MENU */}
           <div ref={languageMenuRef} className="relative hidden sm:block">
             <button
@@ -381,6 +421,7 @@ if (!authUser) {
                 <div className="px-2.5 py-2 text-[10px] font-black text-slate-500">
                   {isBn ? "ভাষা নির্বাচন করুন" : "Choose language"}
                 </div>
+
                 <button
                   type="button"
                   role="menuitem"
@@ -392,8 +433,11 @@ if (!authUser) {
                   }`}
                 >
                   🇧🇩 বাংলা
-                  {isBn && <CheckCircle2 className="ml-auto h-4 w-4" />}
+                  {isBn && (
+                    <CheckCircle2 className="ml-auto h-4 w-4" />
+                  )}
                 </button>
+
                 <button
                   type="button"
                   role="menuitem"
@@ -405,7 +449,9 @@ if (!authUser) {
                   }`}
                 >
                   🌐 English
-                  {!isBn && <CheckCircle2 className="ml-auto h-4 w-4" />}
+                  {!isBn && (
+                    <CheckCircle2 className="ml-auto h-4 w-4" />
+                  )}
                 </button>
               </div>
             )}
@@ -446,9 +492,10 @@ if (!authUser) {
             </>
           )}
 
-          {/* ACCOUNT: desktop name button + small mobile avatar */}
+          {/* ACCOUNT MENU */}
           {user ? (
             <div ref={accountMenuRef} className="relative">
+
               {/* DESKTOP ACCOUNT BUTTON */}
               <button
                 type="button"
@@ -459,7 +506,7 @@ if (!authUser) {
                 }}
                 aria-expanded={accountMenuOpen}
                 aria-haspopup="menu"
-                aria-label={isBn ? "আমার অ্যাকাউন্ট" : "My Account"}
+                aria-label={isBn ? "আমার প্রোফাইল" : "My Profile"}
                 className="hidden items-center gap-2 rounded-full px-2 py-1.5 transition hover:bg-slate-50 sm:flex"
               >
                 <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-600 text-white ring-2 ring-white">
@@ -480,7 +527,7 @@ if (!authUser) {
                     {user.name || user.phone || "User"}
                   </span>
                   <span className="block text-[9px] font-medium text-slate-400">
-                    {isBn ? "আমার অ্যাকাউন্ট" : "My Account"}
+                    {isBn ? "আমার প্রোফাইল" : "My Profile"}
                   </span>
                 </span>
 
@@ -491,7 +538,7 @@ if (!authUser) {
                 />
               </button>
 
-              {/* MOBILE: compact circular profile avatar */}
+              {/* MOBILE PROFILE AVATAR */}
               <button
                 type="button"
                 onClick={() => {
@@ -501,8 +548,8 @@ if (!authUser) {
                 }}
                 aria-expanded={accountMenuOpen}
                 aria-haspopup="menu"
-                aria-label={isBn ? "আমার অ্যাকাউন্ট" : "My Account"}
-                title={isBn ? "আমার অ্যাকাউন্ট" : "My Account"}
+                aria-label={isBn ? "আমার প্রোফাইল" : "My Profile"}
+                title={isBn ? "আমার প্রোফাইল" : "My Profile"}
                 className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-blue-600 text-white shadow-sm ring-1 ring-slate-100 sm:hidden"
               >
                 {user.avatar_url ? (
@@ -517,7 +564,7 @@ if (!authUser) {
                 <span className="absolute bottom-0 right-0 h-2 w-2 rounded-full border border-white bg-emerald-500" />
               </button>
 
-              {/* COMPACT BLACK ACCOUNT DROPDOWN — one column on every screen */}
+              {/* ACCOUNT DROPDOWN */}
               {accountMenuOpen && (
                 <div
                   role="menu"
@@ -535,6 +582,7 @@ if (!authUser) {
                         <User className="h-4 w-4" />
                       )}
                     </div>
+
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-xs font-bold text-white">
                         {user.name || user.phone || "User"}
@@ -611,6 +659,7 @@ if (!authUser) {
                 >
                   {isBn ? "লগইন" : "Login"}
                 </Link>
+
                 <Link
                   href="/register"
                   onClick={() => setMobileOpen(false)}
@@ -652,6 +701,7 @@ if (!authUser) {
                   <span className="text-xs font-black text-slate-800">
                     {isBn ? "দ্রুত মেনু" : "Quick Menu"}
                   </span>
+
                   <button
                     type="button"
                     onClick={() => changeLanguage(isBn ? "en" : "bn")}
@@ -675,6 +725,7 @@ if (!authUser) {
                         <User className="h-4 w-4" />
                       )}
                     </div>
+
                     <div className="min-w-0">
                       <div className="truncate text-xs font-bold text-slate-800">
                         {user.name || user.phone || "User"}
@@ -736,13 +787,14 @@ if (!authUser) {
                 {user ? (
                   <>
                     <Link
-                      href="/account"
+                      href="/profile"
                       onClick={() => setMobileOpen(false)}
                       className="flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-700"
                     >
                       <User className="h-4 w-4 text-slate-500" />
-                      {isBn ? "আমার অ্যাকাউন্ট" : "My Account"}
+                      {isBn ? "আমার প্রোফাইল" : "My Profile"}
                     </Link>
+
                     <Link
                       href="/settings"
                       onClick={() => setMobileOpen(false)}
@@ -751,6 +803,7 @@ if (!authUser) {
                       <Settings className="h-4 w-4 text-slate-500" />
                       {isBn ? "সেটিংস" : "Settings"}
                     </Link>
+
                     <button
                       type="button"
                       onClick={handleLogout}
@@ -781,6 +834,7 @@ if (!authUser) {
         <form onSubmit={handleSearch}>
           <div className="flex h-9 items-center overflow-hidden rounded-full border border-orange-300 bg-white ring-1 ring-blue-100">
             <Search className="ml-3 h-4 w-4 shrink-0 text-blue-500" />
+
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
@@ -791,6 +845,7 @@ if (!authUser) {
               }
               className="min-w-0 flex-1 bg-transparent px-2 text-[11px] outline-none"
             />
+
             <button
               type="submit"
               aria-label="Search"
@@ -802,12 +857,15 @@ if (!authUser) {
         </form>
       </div>
 
-      {/* MAIN NAVIGATION — preserved */}
+      {/* MAIN NAVIGATION */}
       <div className="w-full min-w-0 px-1 sm:px-2">
         <nav
           id="main-navigation"
           className="flex w-full min-w-0 items-center justify-start gap-1 overflow-x-auto rounded-xl border border-slate-700 bg-[#071b3a] px-1.5 py-1.5 shadow-md lg:justify-center"
-          style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+          style={{
+            scrollbarWidth: "none",
+            msOverflowStyle: "none",
+          }}
         >
           {navigation.map(([href, label]) => (
             <Link

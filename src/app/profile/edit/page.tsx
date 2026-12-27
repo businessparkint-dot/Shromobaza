@@ -1,612 +1,518 @@
+
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
-  UserRound,
-  Phone,
-  MapPin,
-  Briefcase,
-  Store,
-  Save,
   ArrowLeft,
-  CheckCircle2,
+  Camera,
+  ImagePlus,
+  Loader2,
+  Save,
+  UserRound,
 } from "lucide-react";
+import { supabase } from "@/lib/client";
 
-type UserType = "worker" | "employer" | "customer";
-
-type RegisteredUser = {
+type Profile = {
   id: string;
-  name: string;
-  phone: string;
-  location: string;
-  userType: UserType;
-  workerCategory?: string;
-  workerSubCategory?: string;
-  employerType?: string;
-  createdAt: string;
+  name: string | null;
+  phone: string | null;
+  location: string | null;
+  user_type: string | null;
+  worker_category: string | null;
+  worker_sub_category: string | null;
+  employer_type: string | null;
+  avatar_url: string | null;
+  cover_url: string | null;
 };
 
-const STORAGE_KEY = "shromobazar_users";
-const CURRENT_USER_KEY = "shromobazar_current_user";
-
-const workerSubCategories: Record<string, string[]> = {
-  শ্রমিক: [
-    "সাধারণ নির্মাণ শ্রমিক",
-    "হেলপার",
-    "সাইট শ্রমিক",
-    "ভাঙার কাজের শ্রমিক",
-    "মালামাল বহনকারী শ্রমিক",
-    "কৃষি শ্রমিক",
-    "ধান / ফসলের শ্রমিক",
-    "সবজি চাষের শ্রমিক",
-    "ফল বাগানের শ্রমিক",
-    "ফসল কাটার শ্রমিক",
-    "কারখানা শ্রমিক",
-    "প্যাকেজিং শ্রমিক",
-    "লোডিং / আনলোডিং শ্রমিক",
-    "গুদাম শ্রমিক",
-    "গার্মেন্টস শ্রমিক",
-    "ডেলিভারি কর্মী",
-    "রিকশা চালক",
-    "ভ্যান চালক",
-    "পিকআপ সহকারী",
-    "ট্রাক / বাস হেলপার",
-    "ক্লিনার",
-    "পরিচ্ছন্নতা কর্মী",
-    "ময়লা সংগ্রহ কর্মী",
-    "ভবন রক্ষণাবেক্ষণ কর্মী",
-    "মালী",
-    "সিকিউরিটি / দারোয়ান",
-    "গৃহকর্মী",
-    "বাবুর্চি",
-    "রান্নার সহকারী",
-    "কেয়ারগিভার",
-    "গৃহসহায়ক",
-    "দৈনিক মজুর",
-    "অস্থায়ী শ্রমিক",
-    "মৌসুমি শ্রমিক",
-    "ইভেন্ট শ্রমিক",
-    "অন্যান্য",
-  ],
-
-  "দক্ষ কর্মী": [
-    "রাজমিস্ত্রি",
-    "রড মিস্ত্রি",
-    "কাঠমিস্ত্রি",
-    "টাইলস মিস্ত্রি",
-    "প্লাস্টার মিস্ত্রি",
-    "পেইন্টার",
-    "ইলেকট্রিশিয়ান",
-    "হাউস ওয়্যারিং",
-    "ইন্ডাস্ট্রিয়াল ইলেকট্রিশিয়ান",
-    "প্লাম্বার",
-    "স্যানিটারি মিস্ত্রি",
-    "পাইপ ফিটার",
-    "AC Technician",
-    "ওয়েল্ডার",
-    "মেকানিক",
-    "ড্রাইভার",
-    "টেকনিশিয়ান",
-    "মেশিন অপারেটর",
-    "রেফ্রিজারেশন টেকনিশিয়ান",
-    "ইঞ্জিনিয়ার",
-    "ডাক্তার",
-    "শিক্ষক",
-    "আইনজীবী",
-    "অন্যান্য",
-  ],
+type Employer = {
+  employer_type?: string | null;
+  company_name?: string | null;
+  description?: string | null;
 };
-
-const employerTypes = [
-  "ঠিকাদার",
-  "কোম্পানি",
-  "ডেভেলপার",
-  "দোকানদার",
-  "ব্যবসায়ী",
-  "কারখানা",
-  "সেবা প্রদানকারী",
-  "অন্যান্য",
-];
 
 const districts = [
-  "ঢাকা",
-  "গাজীপুর",
-  "নারায়ণগঞ্জ",
-  "চট্টগ্রাম",
-  "খুলনা",
-  "বরিশাল",
-  "সিলেট",
-  "রাজশাহী",
-  "রংপুর",
-  "ময়মনসিংহ",
-  "কুমিল্লা",
-  "ফরিদপুর",
-  "বাগেরহাট",
+  "ঢাকা", "চট্টগ্রাম", "খুলনা", "বরিশাল", "রাজশাহী",
+  "রংপুর", "সিলেট", "ময়মনসিংহ", "কক্সবাজার", "বাগেরহাট",
+  "যশোর", "সাতক্ষীরা", "নড়াইল", "ঝিনাইদহ", "কুষ্টিয়া",
+  "ফরিদপুর", "গোপালগঞ্জ", "মাদারীপুর", "শরীয়তপুর",
+  "পটুয়াখালী", "ভোলা", "পিরোজপুর", "ঝালকাঠি", "বরগুনা",
+  "নোয়াখালী", "লক্ষ্মীপুর", "ফেনী", "কুমিল্লা", "চাঁদপুর",
+  "ব্রাহ্মণবাড়িয়া", "রাঙামাটি", "খাগড়াছড়ি", "বান্দরবান",
+  "সুনামগঞ্জ", "মৌলভীবাজার", "হবিগঞ্জ", "নেত্রকোনা",
+  "জামালপুর", "শেরপুর", "টাঙ্গাইল", "গাজীপুর", "নারায়ণগঞ্জ",
+  "নরসিংদী", "কিশোরগঞ্জ", "মানিকগঞ্জ", "মুন্সিগঞ্জ",
+  "পাবনা", "সিরাজগঞ্জ", "বগুড়া", "নাটোর", "নওগাঁ",
+  "জয়পুরহাট", "চাঁপাইনবাবগঞ্জ", "দিনাজপুর", "ঠাকুরগাঁও",
+  "পঞ্চগড়", "নীলফামারী", "লালমনিরহাট", "কুড়িগ্রাম",
+  "গাইবান্ধা", "মেহেরপুর", "চুয়াডাঙ্গা", "মাগুরা",
+];
+
+const workerCategories = [
+  "শ্রমিক",
+  "দক্ষ কর্মী",
+  "রাজমিস্ত্রি",
+  "ইলেকট্রিশিয়ান",
+  "প্লাম্বার",
+  "ড্রাইভার",
+  "ওয়েল্ডার",
+  "টেকনিশিয়ান",
   "অন্যান্য",
 ];
+
+const workerSubCategories = [
+  "সাধারণ শ্রমিক",
+  "রাজমিস্ত্রি",
+  "রং মিস্ত্রি",
+  "টাইলস মিস্ত্রি",
+  "কাঠমিস্ত্রি",
+  "ইলেকট্রিশিয়ান",
+  "প্লাম্বার",
+  "এসি টেকনিশিয়ান",
+  "ড্রাইভার",
+  "ওয়েল্ডার",
+  "অন্যান্য",
+];
+
+function Field({
+  label,
+  value,
+  onChange,
+  placeholder,
+  type = "text",
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  type?: string;
+}) {
+  return (
+    <label className="block">
+      <span className="mb-2 block text-sm font-bold text-slate-700">
+        {label}
+      </span>
+      <input
+        type={type}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+      />
+    </label>
+  );
+}
+
+function SelectField({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: string[];
+}) {
+  return (
+    <label className="block">
+      <span className="mb-2 block text-sm font-bold text-slate-700">
+        {label}
+      </span>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+      >
+        <option value="">নির্বাচন করুন</option>
+        {options.map((option) => (
+          <option key={option} value={option}>
+            {option}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
 
 export default function EditProfilePage() {
   const router = useRouter();
 
-  const [user, setUser] = useState<RegisteredUser | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+
+  const [profile, setProfile] = useState<Profile | null>(null);
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [location, setLocation] = useState("");
-
-  const [workerCategory, setWorkerCategory] = useState("শ্রমিক");
+  const [userType, setUserType] = useState("customer");
+  const [occupation, setOccupation] = useState("");
   const [workerSubCategory, setWorkerSubCategory] = useState("");
-
   const [employerType, setEmployerType] = useState("");
+  const [companyName, setCompanyName] = useState("");
+  const [description, setDescription] = useState("");
 
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+
+  const [avatarPreview, setAvatarPreview] = useState("");
+  const [coverPreview, setCoverPreview] = useState("");
 
   useEffect(() => {
-    try {
-      const savedUser = localStorage.getItem(CURRENT_USER_KEY);
+    let active = true;
 
-      if (!savedUser) {
-        setLoading(false);
-        return;
+    async function loadProfile() {
+      try {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+
+        if (!session?.access_token) {
+          router.replace("/login");
+          return;
+        }
+
+        const response = await fetch("/api/profile", {
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+          },
+          cache: "no-store",
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.error || "প্রোফাইল লোড করা যায়নি।");
+        }
+
+        if (!active) return;
+
+        const p = result.profile as Profile | null;
+        const employer = (result.employer || {}) as Employer;
+
+        if (p) {
+          setProfile(p);
+          setName(p.name || "");
+          setPhone(p.phone || "");
+          setLocation(p.location || "");
+          setUserType(p.user_type || "customer");
+          setOccupation(p.worker_category || "");
+          setWorkerSubCategory(p.worker_sub_category || "");
+          setEmployerType(p.employer_type || employer.employer_type || "");
+          setCompanyName(employer.company_name || "");
+          setDescription(employer.description || "");
+          setAvatarPreview(p.avatar_url || "");
+          setCoverPreview(p.cover_url || "");
+        }
+      } catch (err) {
+        if (active) {
+          setError(err instanceof Error ? err.message : "প্রোফাইল লোড হয়নি।");
+        }
+      } finally {
+        if (active) setLoading(false);
       }
-
-      const parsed = JSON.parse(savedUser) as RegisteredUser;
-
-      setUser(parsed);
-      setName(parsed.name || "");
-      setPhone(parsed.phone || "");
-      setLocation(parsed.location || "");
-      setWorkerCategory(parsed.workerCategory || "শ্রমিক");
-      setWorkerSubCategory(parsed.workerSubCategory || "");
-      setEmployerType(parsed.employerType || "");
-    } catch {
-      setUser(null);
-    } finally {
-      setLoading(false);
     }
-  }, []);
 
-  const subCategories = useMemo(() => {
-    return workerSubCategories[workerCategory] || [];
-  }, [workerCategory]);
+    loadProfile();
 
-  const handleSave = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+    return () => {
+      active = false;
+    };
+  }, [router]);
+
+  function handlePhotoChange(
+    event: ChangeEvent<HTMLInputElement>,
+    kind: "profile" | "cover",
+  ) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setError("শুধু JPG, PNG অথবা WebP ছবি নির্বাচন করুন।");
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setError("ছবির সাইজ ৫ MB-এর কম হতে হবে।");
+      event.target.value = "";
+      return;
+    }
 
     setError("");
-    setSuccess(false);
+    setSuccess("");
 
-    if (!user) {
-      setError("Profile পাওয়া যায়নি।");
+    const preview = URL.createObjectURL(file);
+
+    if (kind === "profile") {
+      setPhotoFile(file);
+      setAvatarPreview(preview);
+    } else {
+      setCoverFile(file);
+      setCoverPreview(preview);
+    }
+  }
+
+  async function handleSave(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setSuccess("");
+
+    if (!name.trim()) {
+      setError("আপনার নাম লিখুন।");
       return;
     }
 
-    const cleanName = name.trim();
-    const cleanPhone = phone.trim();
-    const cleanLocation = location.trim();
-
-    if (!cleanName) {
-      setError("আপনার পূর্ণ নাম লিখুন।");
+    if (userType === "worker" && !occupation) {
+      setError("আপনার পেশা নির্বাচন করুন।");
       return;
     }
 
-    if (!cleanPhone) {
-      setError("মোবাইল নম্বর দিন।");
-      return;
-    }
-
-    const normalizedPhone = cleanPhone.replace(/\s+/g, "");
-
-    if (
-      normalizedPhone.length < 11 ||
-      !/^[0-9+]+$/.test(normalizedPhone)
-    ) {
-      setError("সঠিক মোবাইল নম্বর দিন।");
-      return;
-    }
-
-    if (!cleanLocation) {
-      setError("আপনার এলাকা নির্বাচন করুন।");
-      return;
-    }
-
-    if (user.userType === "worker") {
-      if (!workerCategory) {
-        setError("কর্মীর Category নির্বাচন করুন।");
-        return;
-      }
-
-      if (!workerSubCategory) {
-        setError("কর্মীর Sub-category নির্বাচন করুন।");
-        return;
-      }
-    }
-
-    if (user.userType === "employer") {
-      if (!employerType) {
-        setError("নিয়োগকর্তার ধরন নির্বাচন করুন।");
-        return;
-      }
-    }
-
-    const updatedUser: RegisteredUser = {
-      ...user,
-      name: cleanName,
-      phone: cleanPhone,
-      location: cleanLocation,
-      ...(user.userType === "worker"
-        ? {
-            workerCategory,
-            workerSubCategory,
-          }
-        : {}),
-      ...(user.userType === "employer"
-        ? {
-            employerType,
-          }
-        : {}),
-    };
+    setSaving(true);
 
     try {
-      /*
-       * Update current user
-       */
-      localStorage.setItem(
-        CURRENT_USER_KEY,
-        JSON.stringify(updatedUser)
-      );
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
 
-      /*
-       * Update user inside registered users list
-       */
-      const savedUsers = localStorage.getItem(STORAGE_KEY);
-
-      if (savedUsers) {
-        try {
-          const parsedUsers = JSON.parse(savedUsers);
-
-          if (Array.isArray(parsedUsers)) {
-            const updatedUsers = parsedUsers.map(
-              (existingUser: RegisteredUser) =>
-                existingUser.id === updatedUser.id
-                  ? updatedUser
-                  : existingUser
-            );
-
-            localStorage.setItem(
-              STORAGE_KEY,
-              JSON.stringify(updatedUsers)
-            );
-          }
-        } catch {
-          // Keep current user updated even if the users list is invalid.
-        }
+      if (!session?.access_token) {
+        router.replace("/login");
+        return;
       }
 
-      setUser(updatedUser);
-      setSuccess(true);
+      const formData = new FormData();
+
+      formData.append("name", name.trim());
+      formData.append("phone", phone.trim());
+      formData.append("location", location);
+      formData.append("userType", userType);
+      formData.append("occupation", occupation);
+      formData.append("workerSubCategory", workerSubCategory);
+      formData.append("employerType", employerType);
+      formData.append("companyName", companyName);
+      formData.append("description", description);
+
+      if (photoFile) formData.append("photo", photoFile);
+      if (coverFile) formData.append("coverPhoto", coverFile);
+
+      const response = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: formData,
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "প্রোফাইল আপডেট করা যায়নি।");
+      }
+
+      if (result.profile) {
+        setProfile(result.profile);
+        setAvatarPreview(result.profile.avatar_url || "");
+        setCoverPreview(result.profile.cover_url || "");
+      }
+
+      setPhotoFile(null);
+      setCoverFile(null);
+      setSuccess("আপনার প্রোফাইল সফলভাবে আপডেট হয়েছে।");
 
       setTimeout(() => {
         router.push("/profile");
-      }, 700);
-    } catch {
-      setError(
-        "Profile update করা যায়নি। আবার চেষ্টা করুন।"
-      );
+        router.refresh();
+      }, 900);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "সেভ করা যায়নি।");
+    } finally {
+      setSaving(false);
     }
-  };
+  }
 
   if (loading) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-50">
-        <p className="text-sm font-semibold text-slate-500">
-          Profile লোড হচ্ছে...
-        </p>
-      </main>
-    );
-  }
-
-  if (!user) {
-    return (
-      <main className="min-h-screen bg-slate-50 px-4 py-16">
-        <div className="mx-auto max-w-lg rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-          <UserRound className="mx-auto h-12 w-12 text-slate-300" />
-
-          <h1 className="mt-4 text-2xl font-black text-slate-900">
-            Profile পাওয়া যায়নি
-          </h1>
-
-          <p className="mt-2 text-sm text-slate-500">
-            প্রথমে শ্রমবাজারে নিবন্ধন করুন।
-          </p>
-
-          <Link
-            href="/register"
-            className="mt-6 inline-flex rounded-xl bg-orange-500 px-6 py-3 text-sm font-bold text-white transition hover:bg-orange-600"
-          >
-            নিবন্ধন করুন
-          </Link>
-        </div>
-      </main>
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+      </div>
     );
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-10 sm:py-14">
+    <main className="min-h-screen bg-slate-50 px-4 py-6">
       <div className="mx-auto max-w-3xl">
-
-        {/* HEADER */}
-        <div className="mb-6 flex items-center justify-between">
-          <Link
-            href="/profile"
-            className="inline-flex items-center gap-2 text-sm font-bold text-slate-500 transition hover:text-orange-500"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Profile-এ ফিরে যান
-          </Link>
-        </div>
-
-        {/* FORM */}
-        <form
-          onSubmit={handleSave}
-          className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8"
+        <Link
+          href="/profile"
+          className="mb-5 inline-flex items-center gap-2 text-sm font-bold text-slate-600 hover:text-blue-700"
         >
-          <div>
-            <p className="text-sm font-bold text-orange-500">
-              শ্রমবাজার
-            </p>
+          <ArrowLeft className="h-4 w-4" />
+          প্রোফাইলে ফিরে যান
+        </Link>
 
-            <h1 className="mt-2 text-3xl font-black text-slate-900">
-              Profile Edit করুন
+        <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+          <div className="border-b border-slate-100 px-6 py-5">
+            <h1 className="text-2xl font-black text-slate-900">
+              Edit Profile
             </h1>
-
-            <p className="mt-2 text-sm leading-6 text-slate-500">
-              আপনার নিবন্ধিত তথ্য পরিবর্তন করে Save করুন।
+            <p className="mt-1 text-sm text-slate-500">
+              আপনার ব্যক্তিগত তথ্য ও ছবি আপডেট করুন।
             </p>
           </div>
 
-          {/* BASIC INFORMATION */}
-          <div className="mt-8 grid gap-5 md:grid-cols-2">
-
-            {/* NAME */}
-            <div>
-              <label className="text-sm font-bold text-slate-700">
-                নাম
-              </label>
-
-              <div className="mt-2 flex items-center rounded-xl border border-slate-200 bg-slate-50 px-4 focus-within:border-orange-400 focus-within:bg-white">
-                <UserRound className="mr-3 h-5 w-5 text-slate-400" />
-
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="h-12 w-full bg-transparent text-sm outline-none"
-                  placeholder="আপনার পূর্ণ নাম"
-                />
+          <form onSubmit={handleSave} className="space-y-7 p-5 sm:p-7">
+            {error && (
+              <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                {error}
               </div>
-            </div>
+            )}
 
-            {/* PHONE */}
-            <div>
-              <label className="text-sm font-bold text-slate-700">
-                মোবাইল নম্বর
-              </label>
-
-              <div className="mt-2 flex items-center rounded-xl border border-slate-200 bg-slate-50 px-4 focus-within:border-orange-400 focus-within:bg-white">
-                <Phone className="mr-3 h-5 w-5 text-slate-400" />
-
-                <input
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="h-12 w-full bg-transparent text-sm outline-none"
-                  placeholder="01XXXXXXXXX"
-                />
+            {success && (
+              <div className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
+                {success}
               </div>
-            </div>
+            )}
 
-            {/* LOCATION */}
-            <div>
-              <label className="text-sm font-bold text-slate-700">
-                এলাকা
-              </label>
-
-              <div className="mt-2 flex items-center rounded-xl border border-slate-200 bg-slate-50 px-4 focus-within:border-orange-400 focus-within:bg-white">
-                <MapPin className="mr-3 h-5 w-5 text-slate-400" />
-
-                <select
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                  className="h-12 w-full bg-transparent text-sm outline-none"
-                >
-                  <option value="">
-                    জেলা নির্বাচন করুন
-                  </option>
-
-                  {districts.map((district) => (
-                    <option key={district} value={district}>
-                      {district}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            {/* ACCOUNT TYPE */}
-            <div>
-              <label className="text-sm font-bold text-slate-700">
-                Account Type
-              </label>
-
-              <div className="mt-2 flex h-12 items-center rounded-xl border border-slate-200 bg-slate-100 px-4 text-sm font-bold text-slate-600">
-                {user.userType === "worker"
-                  ? "কর্মী"
-                  : user.userType === "employer"
-                  ? "নিয়োগকর্তা"
-                  : "সাধারণ গ্রাহক"}
-              </div>
-            </div>
-          </div>
-
-          {/* WORKER */}
-          {user.userType === "worker" && (
-            <div className="mt-7 rounded-2xl border border-orange-100 bg-orange-50/50 p-5">
-              <div className="flex items-center gap-2">
-                <Briefcase className="h-5 w-5 text-orange-500" />
-
-                <h2 className="font-bold text-slate-900">
-                  পেশাগত তথ্য
-                </h2>
-              </div>
-
-              {/* CATEGORY */}
-              <div className="mt-5">
-                <label className="text-sm font-bold text-slate-700">
-                  Category
-                </label>
-
-                <select
-                  value={workerCategory}
-                  onChange={(e) => {
-                    setWorkerCategory(e.target.value);
-                    setWorkerSubCategory("");
-                  }}
-                  className="mt-2 h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm outline-none focus:border-orange-400"
-                >
-                  <option value="শ্রমিক">
-                    শ্রমিক
-                  </option>
-
-                  <option value="দক্ষ কর্মী">
-                    দক্ষ কর্মী
-                  </option>
-                </select>
-              </div>
-
-              {/* SUB CATEGORY */}
-              <div className="mt-5">
-                <label className="text-sm font-bold text-slate-700">
-                  Sub-category
-                </label>
-
-                <select
-                  value={workerSubCategory}
-                  onChange={(e) =>
-                    setWorkerSubCategory(e.target.value)
-                  }
-                  className="mt-2 h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm outline-none focus:border-orange-400"
-                >
-                  <option value="">
-                    Sub-category নির্বাচন করুন
-                  </option>
-
-                  {subCategories.map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          )}
-
-          {/* EMPLOYER */}
-          {user.userType === "employer" && (
-            <div className="mt-7 rounded-2xl border border-blue-100 bg-blue-50/50 p-5">
-              <div className="flex items-center gap-2">
-                <Store className="h-5 w-5 text-blue-500" />
-
-                <h2 className="font-bold text-slate-900">
-                  নিয়োগকর্তার তথ্য
-                </h2>
-              </div>
-
-              <div className="mt-5">
-                <label className="text-sm font-bold text-slate-700">
-                  নিয়োগকর্তার ধরন
-                </label>
-
-                <select
-                  value={employerType}
-                  onChange={(e) =>
-                    setEmployerType(e.target.value)
-                  }
-                  className="mt-2 h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm outline-none focus:border-blue-400"
-                >
-                  <option value="">
-                    ধরন নির্বাচন করুন
-                  </option>
-
-                  {employerTypes.map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          )}
-
-          {/* CUSTOMER */}
-          {user.userType === "customer" && (
-            <div className="mt-7 rounded-2xl border border-green-100 bg-green-50/50 p-5">
-              <div className="flex items-start gap-3">
-                <CheckCircle2 className="mt-0.5 h-5 w-5 text-green-500" />
-
-                <div>
-                  <h2 className="font-bold text-slate-900">
-                    সাধারণ গ্রাহক
-                  </h2>
-
-                  <p className="mt-1 text-sm leading-6 text-slate-600">
-                    সাধারণ গ্রাহক হিসেবে আপনার basic
-                    information আপডেট করতে পারবেন।
-                  </p>
+            <section>
+              <h2 className="mb-4 font-black text-slate-900">Profile Photo</h2>
+              <div className="flex flex-wrap items-center gap-5">
+                <div className="flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-4 border-white bg-slate-100 shadow">
+                  {avatarPreview ? (
+                    <img
+                      src={avatarPreview}
+                      alt="Profile preview"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <UserRound className="h-12 w-12 text-slate-400" />
+                  )}
                 </div>
+
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white hover:bg-blue-700">
+                  <Camera className="h-4 w-4" />
+                  ছবি পরিবর্তন করুন
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={(e) => handlePhotoChange(e, "profile")}
+                  />
+                </label>
               </div>
+            </section>
+
+            <section>
+              <h2 className="mb-4 font-black text-slate-900">Cover Photo</h2>
+              <div className="relative flex min-h-40 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-r from-slate-800 to-blue-900">
+                {coverPreview && (
+                  <img
+                    src={coverPreview}
+                    alt="Cover preview"
+                    className="absolute inset-0 h-full w-full object-cover"
+                  />
+                )}
+                <label className="relative z-10 inline-flex cursor-pointer items-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-bold text-slate-800 shadow hover:bg-slate-100">
+                  <ImagePlus className="h-4 w-4" />
+                  Cover Photo পরিবর্তন করুন
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={(e) => handlePhotoChange(e, "cover")}
+                  />
+                </label>
+              </div>
+              <p className="mt-2 text-xs text-slate-500">
+                JPG, PNG অথবা WebP; সর্বোচ্চ ৫ MB।
+              </p>
+            </section>
+
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field label="আপনার নাম" value={name} onChange={setName} placeholder="আপনার পূর্ণ নাম" />
+              <Field label="মোবাইল নম্বর" value={phone} onChange={setPhone} placeholder="01XXXXXXXXX" />
+              <SelectField label="জেলা / অবস্থান" value={location} onChange={setLocation} options={districts} />
+              <SelectField
+                label="Account Type"
+                value={userType}
+                onChange={setUserType}
+                options={["customer", "worker", "employer"]}
+              />
             </div>
-          )}
 
-          {/* ERROR */}
-          {error && (
-            <div className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-600">
-              {error}
+            {userType === "worker" && (
+              <section className="space-y-5 rounded-2xl bg-slate-50 p-5">
+                <h2 className="font-black text-slate-900">Worker Information</h2>
+                <SelectField
+                  label="পেশা / ক্যাটাগরি"
+                  value={occupation}
+                  onChange={setOccupation}
+                  options={workerCategories}
+                />
+                <SelectField
+                  label="পেশার উপ-বিভাগ"
+                  value={workerSubCategory}
+                  onChange={setWorkerSubCategory}
+                  options={workerSubCategories}
+                />
+              </section>
+            )}
+
+            {userType === "employer" && (
+              <section className="space-y-5 rounded-2xl bg-slate-50 p-5">
+                <h2 className="font-black text-slate-900">Employer Information</h2>
+                <Field
+                  label="প্রতিষ্ঠানের নাম"
+                  value={companyName}
+                  onChange={setCompanyName}
+                  placeholder="প্রতিষ্ঠানের নাম"
+                />
+                <SelectField
+                  label="প্রতিষ্ঠানের ধরন"
+                  value={employerType}
+                  onChange={setEmployerType}
+                  options={["business", "company", "shop", "office", "individual", "other"]}
+                />
+                <label className="block">
+                  <span className="mb-2 block text-sm font-bold text-slate-700">
+                    প্রতিষ্ঠানের বিবরণ
+                  </span>
+                  <textarea
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    rows={4}
+                    placeholder="প্রতিষ্ঠান সম্পর্কে লিখুন..."
+                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-blue-500"
+                  />
+                </label>
+              </section>
+            )}
+
+            <div className="flex flex-wrap justify-end gap-3 border-t border-slate-100 pt-5">
+              <Link
+                href="/profile"
+                className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-bold text-slate-600 hover:bg-slate-50"
+              >
+                বাতিল
+              </Link>
+              <button
+                type="submit"
+                disabled={saving}
+                className="inline-flex items-center gap-2 rounded-xl bg-green-600 px-6 py-3 text-sm font-black text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {saving ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Save className="h-4 w-4" />
+                )}
+                {saving ? "Saving..." : "Save Changes"}
+              </button>
             </div>
-          )}
-
-          {/* SUCCESS */}
-          {success && (
-            <div className="mt-6 flex items-center gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-semibold text-green-700">
-              <CheckCircle2 className="h-5 w-5 shrink-0" />
-
-              <span>
-                Profile সফলভাবে আপডেট হয়েছে। Profile-এ নেওয়া হচ্ছে...
-              </span>
-            </div>
-          )}
-
-          {/* SAVE */}
-          <button
-            type="submit"
-            disabled={success}
-            className="mt-7 flex h-13 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 px-6 text-sm font-bold text-white shadow-lg shadow-orange-500/20 transition hover:from-orange-600 hover:to-orange-700 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <Save className="h-4 w-4" />
-
-            {success
-              ? "আপডেট সম্পন্ন"
-              : "Profile Save করুন"}
-          </button>
-        </form>
-
-        <p className="mt-5 text-center text-xs text-slate-400">
-          শ্রমবাজার — Global Workforce Platform
-        </p>
+          </form>
+        </div>
       </div>
     </main>
   );

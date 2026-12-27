@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -51,14 +52,13 @@ export default function CreatePostPage() {
     setError("");
 
     const selected = Array.from(files);
-
     const validFiles = selected.filter((file) =>
       type === "image"
         ? file.type.startsWith("image/")
         : file.type.startsWith("video/")
     );
 
-    if (validFiles.length === 0) {
+    if (validFiles.length !== selected.length) {
       setError(
         type === "image"
           ? "Please select image files only."
@@ -85,9 +85,9 @@ export default function CreatePostPage() {
       return;
     }
 
-    const remaining = Math.max(0, 4 - media.length);
+    const remaining = 4 - media.length;
 
-    if (remaining === 0) {
+    if (remaining <= 0) {
       setError("You can add up to 4 media files.");
       return;
     }
@@ -100,10 +100,7 @@ export default function CreatePostPage() {
         type,
       }));
 
-    setMedia((previous) => [
-      ...previous,
-      ...previews,
-    ]);
+    setMedia((previous) => [...previous, ...previews]);
   };
 
   const removeMedia = (index: number) => {
@@ -127,14 +124,16 @@ export default function CreatePostPage() {
   ): Promise<UploadedMedia> => {
     const extension =
       item.file.name.split(".").pop()?.toLowerCase() ||
-      "file";
+      (item.type === "image" ? "jpg" : "mp4");
 
     const safeName = item.file.name
       .replace(/\s+/g, "-")
       .replace(/[^a-zA-Z0-9._-]/g, "");
 
+    const uniqueId = crypto.randomUUID();
+
     const fileName =
-      `${userId}/${Date.now()}-${index}-${safeName}.${extension}`;
+      `${userId}/${uniqueId}-${index}-${safeName}`;
 
     const { error: uploadError } =
       await supabase.storage
@@ -142,6 +141,7 @@ export default function CreatePostPage() {
         .upload(fileName, item.file, {
           cacheControl: "3600",
           upsert: false,
+          contentType: item.file.type,
         });
 
     if (uploadError) {
@@ -155,9 +155,11 @@ export default function CreatePostPage() {
       .getPublicUrl(fileName);
 
     if (!data?.publicUrl) {
-      throw new Error(
-        "Media public URL was not available."
-      );
+      await supabase.storage
+        .from("status-feed")
+        .remove([fileName]);
+
+      throw new Error("Media public URL was not available.");
     }
 
     return {
@@ -171,6 +173,8 @@ export default function CreatePostPage() {
   ) => {
     e.preventDefault();
 
+    if (loading) return;
+
     setError("");
     setSuccess(false);
 
@@ -178,20 +182,18 @@ export default function CreatePostPage() {
     const cleanLocation = location.trim();
 
     if (!text && media.length === 0) {
-      setError(
-        "Add text, an image, or a video to your post."
-      );
+      setError("Add text, an image, or a video to your post.");
       return;
     }
 
     if (text.length > 2000) {
-      setError(
-        "Posts can contain up to 2,000 characters."
-      );
+      setError("Posts can contain up to 2,000 characters.");
       return;
     }
 
     setLoading(true);
+
+    const uploadedPaths: string[] = [];
 
     try {
       const {
@@ -204,48 +206,65 @@ export default function CreatePostPage() {
       }
 
       if (!user) {
-        setError(
-          "Please log in before creating a post."
-        );
-        return;
+        throw new Error("Please log in before creating a post.");
       }
 
-      /*
-       * The media field always remains an array.
-       * Text-only posts will use an empty array.
-       */
-      let uploadedMedia: UploadedMedia[] = [];
+      const uploadedMedia: UploadedMedia[] = [];
 
-      if (media.length > 0) {
-        uploadedMedia = [];
+      for (let i = 0; i < media.length; i++) {
+        const item = media[i];
 
-        for (let i = 0; i < media.length; i++) {
-          const uploaded = await uploadMedia(
-            user.id,
-            media[i],
-            i
+        const extension =
+          item.file.name.split(".").pop()?.toLowerCase() ||
+          (item.type === "image" ? "jpg" : "mp4");
+
+        const safeName = item.file.name
+          .replace(/\s+/g, "-")
+          .replace(/[^a-zA-Z0-9._-]/g, "");
+
+        const fileName =
+          `${user.id}/${crypto.randomUUID()}-${i}-${safeName}`;
+
+        const { error: uploadError } =
+          await supabase.storage
+            .from("status-feed")
+            .upload(fileName, item.file, {
+              cacheControl: "3600",
+              upsert: false,
+              contentType: item.file.type,
+            });
+
+        if (uploadError) {
+          throw new Error(
+            `Media upload failed: ${uploadError.message}`
           );
-
-          uploadedMedia.push(uploaded);
         }
+
+        uploadedPaths.push(fileName);
+
+        const { data } = supabase.storage
+          .from("status-feed")
+          .getPublicUrl(fileName);
+
+        if (!data?.publicUrl) {
+          throw new Error("Could not generate media URL.");
+        }
+
+        uploadedMedia.push({
+          url: data.publicUrl,
+          type: item.type,
+        });
       }
 
-      /*
-       * status_feed insert
-       *
-       * Media will never be stored as null.
-       */
-      const { error: postError } =
-        await supabase
-          .from("status_feed")
-          .insert({
-            user_id: user.id,
-            content: text || null,
-            visibility: visibility || "public",
-            location: cleanLocation || null,
-            media: uploadedMedia,
-            created_at: new Date().toISOString(),
-          });
+      const { error: postError } = await supabase
+        .from("status_feed")
+        .insert({
+          user_id: user.id,
+          content: text || null,
+          visibility,
+          location: cleanLocation || null,
+          media: uploadedMedia,
+        });
 
       if (postError) {
         throw new Error(postError.message);
@@ -258,16 +277,25 @@ export default function CreatePostPage() {
       setPostText("");
       setLocation("");
       setMedia([]);
+      setVisibility("public");
       setSuccess(true);
 
       setTimeout(() => {
         window.location.href = "/status-feed";
       }, 900);
     } catch (err) {
-      console.error(
-        "Create post error:",
-        err
-      );
+      console.error("Create post error:", err);
+
+      // Post creation failed: remove files uploaded in this attempt.
+      if (uploadedPaths.length > 0) {
+        const { error: cleanupError } = await supabase.storage
+          .from("status-feed")
+          .remove(uploadedPaths);
+
+        if (cleanupError) {
+          console.error("Media cleanup error:", cleanupError);
+        }
+      }
 
       setError(
         err instanceof Error
@@ -365,10 +393,8 @@ export default function CreatePostPage() {
               <div className="mt-4 flex flex-wrap gap-2">
                 <button
                   type="button"
-                  onClick={() =>
-                    imageInputRef.current?.click()
-                  }
-                  disabled={media.length >= 4}
+                  onClick={() => imageInputRef.current?.click()}
+                  disabled={loading || media.length >= 4}
                   className="inline-flex items-center gap-2 rounded-xl border border-green-200 bg-green-50 px-3.5 py-2.5 text-xs font-bold text-green-700 hover:bg-green-100 disabled:opacity-50"
                 >
                   <ImageIcon className="h-4 w-4" />
@@ -377,10 +403,8 @@ export default function CreatePostPage() {
 
                 <button
                   type="button"
-                  onClick={() =>
-                    videoInputRef.current?.click()
-                  }
-                  disabled={media.length >= 4}
+                  onClick={() => videoInputRef.current?.click()}
+                  disabled={loading || media.length >= 4}
                   className="inline-flex items-center gap-2 rounded-xl border border-purple-200 bg-purple-50 px-3.5 py-2.5 text-xs font-bold text-purple-700 hover:bg-purple-100 disabled:opacity-50"
                 >
                   <Video className="h-4 w-4" />
@@ -394,10 +418,7 @@ export default function CreatePostPage() {
                   multiple
                   hidden
                   onChange={(e) => {
-                    addMedia(
-                      e.target.files,
-                      "image"
-                    );
+                    addMedia(e.target.files, "image");
                     e.currentTarget.value = "";
                   }}
                 />
@@ -409,10 +430,7 @@ export default function CreatePostPage() {
                   multiple
                   hidden
                   onChange={(e) => {
-                    addMedia(
-                      e.target.files,
-                      "video"
-                    );
+                    addMedia(e.target.files, "video");
                     e.currentTarget.value = "";
                   }}
                 />
@@ -435,16 +453,16 @@ export default function CreatePostPage() {
                         <video
                           src={item.url}
                           controls
+                          playsInline
                           className="h-40 w-full object-cover"
                         />
                       )}
 
                       <button
                         type="button"
-                        onClick={() =>
-                          removeMedia(index)
-                        }
-                        className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-white hover:bg-red-600"
+                        disabled={loading}
+                        onClick={() => removeMedia(index)}
+                        className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-white hover:bg-red-600 disabled:opacity-50"
                       >
                         <X className="h-4 w-4" />
                       </button>
@@ -459,10 +477,9 @@ export default function CreatePostPage() {
 
                   <input
                     value={location}
-                    onChange={(e) =>
-                      setLocation(e.target.value)
-                    }
+                    onChange={(e) => setLocation(e.target.value)}
                     placeholder="Location — Optional"
+                    disabled={loading}
                     className="h-10 w-full bg-transparent text-xs outline-none"
                   />
                 </div>
@@ -471,9 +488,8 @@ export default function CreatePostPage() {
               <div className="mt-4 grid grid-cols-3 gap-2">
                 <button
                   type="button"
-                  onClick={() =>
-                    setVisibility("public")
-                  }
+                  disabled={loading}
+                  onClick={() => setVisibility("public")}
                   className={`rounded-xl border p-3 text-left ${
                     visibility === "public"
                       ? "border-orange-400 bg-orange-50"
@@ -481,16 +497,13 @@ export default function CreatePostPage() {
                   }`}
                 >
                   <Globe2 className="h-4 w-4 text-orange-500" />
-                  <p className="mt-1 text-xs font-bold">
-                    Public
-                  </p>
+                  <p className="mt-1 text-xs font-bold">Public</p>
                 </button>
 
                 <button
                   type="button"
-                  onClick={() =>
-                    setVisibility("community")
-                  }
+                  disabled={loading}
+                  onClick={() => setVisibility("community")}
                   className={`rounded-xl border p-3 text-left ${
                     visibility === "community"
                       ? "border-green-400 bg-green-50"
@@ -498,16 +511,13 @@ export default function CreatePostPage() {
                   }`}
                 >
                   <Users className="h-4 w-4 text-green-600" />
-                  <p className="mt-1 text-xs font-bold">
-                    Community
-                  </p>
+                  <p className="mt-1 text-xs font-bold">Community</p>
                 </button>
 
                 <button
                   type="button"
-                  onClick={() =>
-                    setVisibility("members")
-                  }
+                  disabled={loading}
+                  onClick={() => setVisibility("members")}
                   className={`rounded-xl border p-3 text-left ${
                     visibility === "members"
                       ? "border-blue-400 bg-blue-50"
@@ -515,9 +525,7 @@ export default function CreatePostPage() {
                   }`}
                 >
                   <ShieldCheck className="h-4 w-4 text-blue-600" />
-                  <p className="mt-1 text-xs font-bold">
-                    Members
-                  </p>
+                  <p className="mt-1 text-xs font-bold">Members</p>
                 </button>
               </div>
 
@@ -541,9 +549,7 @@ export default function CreatePostPage() {
                 className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-orange-500 text-sm font-black text-white shadow-md shadow-orange-500/20 transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Send className="h-4 w-4" />
-                {loading
-                  ? "Publishing..."
-                  : "Publish Post"}
+                {loading ? "Publishing..." : "Publish Post"}
               </button>
             </div>
           </form>

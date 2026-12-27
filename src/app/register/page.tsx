@@ -25,14 +25,18 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [agree, setAgree] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState (false)
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [facebookLoading, setFacebookLoading] = useState(false)
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
   async function handleOAuth(provider: "google" | "facebook") {
     setError("");
     setNotice("");
-    setLoading(true);
+    if(provider === "google") setGoogleLoading(true)
+    if(provider === "facebook") setFacebookLoading(true)
+    
 
     try {
       const { error } = await supabase.auth.signInWithOAuth({
@@ -53,7 +57,8 @@ export default function RegisterPage() {
           ? err.message
           : `${provider} দিয়ে চালু করা যাচ্ছে না। আবার চেষ্টা করুন।`,
       );
-      setLoading(false);
+      setFacebookLoading(false)
+      setGoogleLoading(false)
     }
   }
 
@@ -189,10 +194,10 @@ export default function RegisterPage() {
               <button
                 type="button"
                 onClick={() => handleOAuth("google")}
-                disabled={loading}
+                disabled={googleLoading}
                 className="flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {loading ? (
+                {googleLoading ? (
                   <LoaderCircle size={19} className="animate-spin" />
                 ) : (
                   <span className="text-lg font-bold text-[#4285F4]">
@@ -205,10 +210,10 @@ export default function RegisterPage() {
               <button
                 type="button"
                 onClick={() => handleOAuth("facebook")}
-                disabled={loading}
+                disabled={facebookLoading}
                 className="flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {loading ? (
+                {facebookLoading ? (
                   <LoaderCircle size={19} className="animate-spin" />
                 ) : (
                   <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#1877F2] text-sm font-bold text-white">

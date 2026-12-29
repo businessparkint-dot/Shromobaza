@@ -334,11 +334,11 @@ export default function SiteHeader() {
           label: isBn ? "পরিচয় পরিবর্তন করুন" : "Switch Identity",
           icon: Repeat,
         },
-        {
-          href: "/account",
-          label: isBn ? "নতুন পরিচয় তৈরি করুন" : "Create Identity",
-          icon: UserPlus,
-        },
+       {
+  href: "/account?addIdentity=all",
+  label: isBn ? "নতুন পরিচয় তৈরি করুন" : "Create Identity",
+  icon: UserPlus,
+},
       ],
     },
     {
@@ -881,7 +881,7 @@ export default function SiteHeader() {
                         icon: Clock3,
                       },
                       {
-                        href: "/account",
+                        href: "/account?addIdentity=worker",
                         label: isBn ? "পরিচয় পরিবর্তন করুন" : "Switch Identity",
                         icon: Repeat,
                       },

@@ -697,6 +697,21 @@ function IdentityCard({
 ========================================================= */
 
 export default function MyAccountPage() {
+  useEffect(() => {
+  const params = new URLSearchParams(window.location.search);
+  const addIdentity = params.get("addIdentity");
+
+  if (addIdentity === "all") {
+    resetIdentityFields();
+    setShowAddIdentity(true);
+  }
+
+  if (addIdentity === "worker") {
+    resetIdentityFields();
+    setShowAddIdentity(true);
+    chooseIdentityGroup("worker");
+  }
+}, []);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [email, setEmail] = useState("");
   const [userId, setUserId] = useState("");
@@ -914,7 +929,27 @@ export default function MyAccountPage() {
   useEffect(() => {
     loadAccount();
   }, [loadAccount]);
+useEffect(() => {
+  if (loading || !userId) return;
 
+  const params = new URLSearchParams(window.location.search);
+
+  if (params.get("addIdentity") !== "worker") return;
+
+  resetIdentityFields();
+  chooseIdentityGroup("worker");
+  setShowAddIdentity(true);
+
+  // URL থেকে parameter সরিয়ে দিন
+  params.delete("addIdentity");
+
+  const query = params.toString();
+  const nextUrl = `${window.location.pathname}${
+    query ? `?${query}` : ""
+  }${window.location.hash}`;
+
+  window.history.replaceState({}, "", nextUrl);
+}, [loading, userId, resetIdentityFields]);
   /* =========================================================
      SELECT GROUP / CATEGORIES
   ========================================================= */

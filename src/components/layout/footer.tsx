@@ -92,72 +92,85 @@ export function Footer() {
             </div>
           </div>
 
+         
           {/* CONTACT */}
-          <div>
+          <div className="col-span-2 sm:col-span-1">
             <h3 className="text-xs font-black text-white sm:text-sm">
               <span className="mr-2 inline-block h-3.5 w-1 rounded-full bg-blue-500 align-middle" />
               Contact
             </h3>
 
-            <div className="mt-2.5 space-y-2">
-              <a
-                href="tel:+8801715942482"
-                className="flex items-center gap-2 text-[10px] text-slate-400 transition hover:text-orange-300 sm:text-xs"
-              >
-                <Phone className="h-3.5 w-3.5 shrink-0 text-orange-300" />
-                <span>+8801715942482</span>
-              </a>
+            <div className="mt-2.5 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 sm:block">
+              {/* CONTACT INFO - LEFT */}
+              <div className="min-w-0 space-y-2">
+                <a
+                  href="tel:+8801715942482"
+                  className="flex items-center gap-2 text-[10px] text-slate-400 transition hover:text-orange-300 sm:text-xs"
+                >
+                  <Phone className="h-3.5 w-3.5 shrink-0 text-orange-300" />
+                  <span>+8801715942482</span>
+                </a>
 
-              <a
-                href="mailto:info.shromobazar@gmail.com"
-                className="flex min-w-0 items-center gap-2 text-[10px] text-slate-400 transition hover:text-orange-300 sm:text-xs"
-              >
-                <Mail className="h-3.5 w-3.5 shrink-0 text-orange-300" />
-                <span className="truncate">info.shromobazar@gmail.com</span>
-              </a>
-{/* SHROMOBAZAR QR CODE */}
-<div className="mt-3 flex items-center gap-3 border-t border-white/10 pt-3">
-  <a
-    href="https://www.shromobazar.com"
-    target="_blank"
-    rel="noopener noreferrer"
-    aria-label="Open Shromobazar website"
-    className="shrink-0 rounded-lg bg-white p-1.5 transition hover:scale-105"
-  >
-    <img
-      src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=https%3A%2F%2Fwww.shromobazar.com"
-      alt="Scan to visit Shromobazar"
-      width={68}
-      height={68}
-      className="h-[68px] w-[68px]"
-    />
-  </a>
+                <a
+                  href="mailto:info.shromobazar@gmail.com"
+                  className="flex min-w-0 items-center gap-2 text-[10px] text-slate-400 transition hover:text-orange-300 sm:text-xs"
+                >
+                  <Mail className="h-3.5 w-3.5 shrink-0 text-orange-300" />
+                  <span className="truncate">info.shromobazar@gmail.com</span>
+                </a>
 
-  <div className="min-w-0">
-    <p className="text-[10px] font-black text-white sm:text-xs">
-      Scan & Visit
-    </p>
-    <p className="mt-1 text-[9px] leading-4 text-slate-400 sm:text-[10px]">
-      Scan the QR code to visit Shromobazar.
-    </p>
-    <a
-      href="https://www.shromobazar.com"
-      target="_blank"
-      rel="noopener noreferrer"
-      className="mt-1 inline-flex items-center gap-1 text-[9px] font-semibold text-orange-300 hover:text-orange-200"
-    >
-      shromobazar.com
-      <ArrowUpRight className="h-3 w-3" />
-    </a>
-  </div>
-</div>
+                <div className="flex items-center gap-2 text-[10px] text-slate-400 sm:text-xs">
+                  <MapPin className="h-3.5 w-3.5 shrink-0 text-blue-300" />
+                  <span>Bangladesh · Global Vision</span>
+                </div>
+              </div>
+
+              {/* QR CODE - RIGHT ON MOBILE */}
+              <div className="flex shrink-0 items-center gap-2 border-l border-white/10 pl-3 sm:mt-3 sm:border-l-0 sm:border-t sm:pl-0 sm:pt-3">
+                <a
+                  href="https://www.shromobazar.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Open Shromobazar website"
+                  className="shrink-0 rounded-lg bg-white p-1.5 transition hover:scale-105"
+                >
+                  <img
+                    src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=https%3A%2F%2Fwww.shromobazar.com"
+                    alt="Scan to visit Shromobazar"
+                    width={68}
+                    height={68}
+                    className="h-[58px] w-[58px] sm:h-[68px] sm:w-[68px]"
+                  />
+                </a>
+
+                <div className="hidden min-w-0 sm:block">
+                  <p className="text-xs font-black text-white">
+                    Scan & Visit
+                  </p>
+                  <p className="mt-1 text-[10px] leading-4 text-slate-400">
+                    Scan the QR code to visit Shromobazar.
+                  </p>
+                  <a
+                    href="https://www.shromobazar.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-1 inline-flex items-center gap-1 text-[9px] font-semibold text-orange-300 hover:text-orange-200"
+                  >
+                    shromobazar.com
+                    <ArrowUpRight className="h-3 w-3" />
+                  </a>
+                </div>
+              </div>
+            </div>
+          
+
               <div className="flex items-center gap-2 text-[10px] text-slate-400 sm:text-xs">
                 <MapPin className="h-3.5 w-3.5 shrink-0 text-blue-300" />
                 <span>Bangladesh · Global Vision</span>
               </div>
             </div>
           </div>
-        </div>
+        
 
         {/* SLIM BOTTOM BAR */}
         <div className="mt-4 flex flex-col gap-2 border-t border-white/10 pt-3 text-[9px] text-slate-500 sm:mt-5 sm:flex-row sm:items-center sm:justify-between sm:text-[10px]">

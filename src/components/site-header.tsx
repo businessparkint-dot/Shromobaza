@@ -407,7 +407,7 @@ export default function SiteHeader() {
   const renderAccountDropdown = () => (
     <div
       role="menu"
-      className="absolute right-0 top-full z-[90] mt-3 w-[290px] max-w-[calc(100vw-16px)] overflow-hidden rounded-2xl border border-white/10 bg-[#090909] p-2 shadow-[0_20px_65px_rgba(0,0,0,0.65)] ring-1 ring-white/5"
+      className="absolute right-0 top-full z-[90] mt-3 w-[290px] max-w-[calc(100vw-16px)]  rounded-2xl border border-white/10 bg-[#090909] p-2 shadow-[0_20px_65px_rgba(0,0,0,0.65)] ring-1 ring-white/5"
     >
       {/* PROFILE HEADER */}
       <div className="rounded-xl border border-white/10 bg-gradient-to-br from-[#191919] to-[#0d0d0d] p-3">
@@ -473,7 +473,7 @@ export default function SiteHeader() {
                   }`}
                 >
                   <Icon
-                    className={`h-[17px] w-[17px] shrink-0 ${
+                    className={`h-4.25 w-4.25 shrink-0 ${
                       active
                         ? "text-orange-400"
                         : "text-slate-400 group-hover:text-orange-300"

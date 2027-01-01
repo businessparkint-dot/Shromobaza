@@ -25,9 +25,12 @@ export function Footer() {
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(37,99,235,0.10),transparent_45%),radial-gradient(ellipse_at_bottom_right,rgba(249,115,22,0.07),transparent_40%)]" />
 
       <div className="relative mx-auto max-w-7xl px-3 py-5 sm:px-6 sm:py-7 lg:px-8">
-        <div className="grid grid-cols-2 items-start gap-x-3 gap-y-3 sm:grid-cols-2 sm:gap-6 lg:grid-cols-[1.4fr_1fr_1fr]">
+
+        {/* MAIN FOOTER GRID */}
+        <div className="grid grid-cols-[0.9fr_1.1fr] items-start gap-x-3 gap-y-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-[1.4fr_1fr_1fr]">
+
           {/* BRAND */}
-          <div className="min-w-0">
+          <div className="col-span-2 min-w-0 lg:col-span-1">
             <Link
               href="/"
               aria-label="Shromobazar Home"
@@ -49,32 +52,32 @@ export function Footer() {
             </p>
 
             <div className="mt-3 flex flex-col items-start gap-1.5">
-  <span className="text-[8px] font-semibold uppercase tracking-[0.16em] text-slate-500 sm:text-[9px]">
-    An initiative of
-  </span>
+              <span className="text-[8px] font-semibold uppercase tracking-[0.16em] text-slate-500 sm:text-[9px]">
+                An initiative of
+              </span>
 
-  <span className="max-w-full break-words text-sm font-black leading-tight tracking-wide text-orange-300 sm:text-base lg:text-lg">
-    Business Park International
-  </span>
+              <span className="max-w-full break-words text-sm font-black leading-tight tracking-wide text-orange-300 sm:text-base lg:text-lg">
+                Business Park International
+              </span>
 
-  <a
-    href="mailto:businessparkint@gmail.com"
-    className="mt-1 inline-flex max-w-full items-center gap-1.5 text-[9px] text-slate-400 transition hover:text-orange-200 sm:text-[10px]"
-  >
-    <Mail className="h-3 w-3 shrink-0" />
-    <span className="break-all">businessparkint@gmail.com</span>
-  </a>
-</div>
-</div>
+              <a
+                href="mailto:businessparkint@gmail.com"
+                className="mt-1 inline-flex max-w-full items-center gap-1.5 text-[9px] text-slate-400 transition hover:text-orange-200 sm:text-[10px]"
+              >
+                <Mail className="h-3 w-3 shrink-0" />
+                <span className="break-all">businessparkint@gmail.com</span>
+              </a>
+            </div>
+          </div>
 
           {/* QUICK LINKS */}
-          <div>
+          <div className="col-span-1 min-w-0">
             <h3 className="text-xs font-black text-white sm:text-sm">
               <span className="mr-2 inline-block h-3.5 w-1 rounded-full bg-orange-500 align-middle" />
               Quick Links
             </h3>
 
-            <div className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1 sm:grid-cols-1">
+            <div className="mt-2.5 grid grid-cols-1 gap-y-1">
               {quickLinks.map((item) => {
                 const Icon = item.icon;
 
@@ -82,18 +85,18 @@ export function Footer() {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className="group inline-flex min-w-0 items-center gap-2 rounded-md py-1 text-[10px] text-slate-400 transition hover:text-orange-300 sm:text-xs"
+                    className="group inline-flex min-w-0 items-center gap-1.5 rounded-md py-1 text-[10px] text-slate-400 transition hover:text-orange-300 sm:gap-2 sm:text-xs"
                   >
                     <Icon className="h-3.5 w-3.5 shrink-0 text-slate-500 transition group-hover:text-orange-300" />
-                    <span className="truncate">{item.label}</span>
+                    <span className="break-words">{item.label}</span>
                   </Link>
                 );
               })}
             </div>
           </div>
 
-          {/* CONTACT */}
-          <div>
+          {/* CONTACT + QR */}
+          <div className="col-span-1 min-w-0 lg:col-span-1">
             <h3 className="text-xs font-black text-white sm:text-sm">
               <span className="mr-2 inline-block h-3.5 w-1 rounded-full bg-blue-500 align-middle" />
               Contact
@@ -102,58 +105,64 @@ export function Footer() {
             <div className="mt-2.5 space-y-2">
               <a
                 href="tel:+8801715942482"
-                className="flex items-center gap-2 text-[10px] text-slate-400 transition hover:text-orange-300 sm:text-xs"
+                className="flex min-w-0 items-center gap-1.5 text-[9px] text-slate-400 transition hover:text-orange-300 sm:gap-2 sm:text-xs"
               >
                 <Phone className="h-3.5 w-3.5 shrink-0 text-orange-300" />
-                <span>+8801715942482</span>
+                <span className="break-all">+8801715942482</span>
               </a>
 
               <a
                 href="mailto:info.shromobazar@gmail.com"
-                className="flex min-w-0 items-center gap-2 text-[10px] text-slate-400 transition hover:text-orange-300 sm:text-xs"
+                className="flex min-w-0 items-center gap-1.5 text-[9px] text-slate-400 transition hover:text-orange-300 sm:gap-2 sm:text-xs"
               >
                 <Mail className="h-3.5 w-3.5 shrink-0 text-orange-300" />
-                <span className="truncate">info.shromobazar@gmail.com</span>
+                <span className="break-all">info.shromobazar@gmail.com</span>
               </a>
-{/* SHROMOBAZAR QR CODE */}
-<div className="mt-3 flex items-center gap-3 border-t border-white/10 pt-3">
-  <a
-    href="https://www.shromobazar.com"
-    target="_blank"
-    rel="noopener noreferrer"
-    aria-label="Open Shromobazar website"
-    className="shrink-0 rounded-lg bg-white p-1.5 transition hover:scale-105"
-  >
-    <img
-      src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=https%3A%2F%2Fwww.shromobazar.com"
-      alt="Scan to visit Shromobazar"
-      width={68}
-      height={68}
-      className="h-[68px] w-[68px]"
-    />
-  </a>
 
-  <div className="min-w-0">
-    <p className="text-[10px] font-black text-white sm:text-xs">
-      Scan & Visit
-    </p>
-    <p className="mt-1 text-[9px] leading-4 text-slate-400 sm:text-[10px]">
-      Scan the QR code to visit Shromobazar.
-    </p>
-    <a
-      href="https://www.shromobazar.com"
-      target="_blank"
-      rel="noopener noreferrer"
-      className="mt-1 inline-flex items-center gap-1 text-[9px] font-semibold text-orange-300 hover:text-orange-200"
-    >
-      shromobazar.com
-      <ArrowUpRight className="h-3 w-3" />
-    </a>
-  </div>
-</div>
-              <div className="flex items-center gap-2 text-[10px] text-slate-400 sm:text-xs">
+              <div className="flex min-w-0 items-center gap-1.5 text-[9px] text-slate-400 sm:gap-2 sm:text-xs">
                 <MapPin className="h-3.5 w-3.5 shrink-0 text-blue-300" />
                 <span>Bangladesh · Global Vision</span>
+              </div>
+            </div>
+
+            {/* QR CODE */}
+            <div className="mt-3 border-t border-white/10 pt-3">
+              <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
+                <a
+                  href="https://www.shromobazar.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Open Shromobazar website"
+                  className="shrink-0 rounded-lg bg-white p-1.5 transition hover:scale-105"
+                >
+                  <img
+                    src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=https%3A%2F%2Fwww.shromobazar.com"
+                    alt="Scan to visit Shromobazar"
+                    width={68}
+                    height={68}
+                    className="h-[58px] w-[58px] sm:h-[68px] sm:w-[68px]"
+                  />
+                </a>
+
+                <div className="min-w-0">
+                  <p className="text-[10px] font-black text-white sm:text-xs">
+                    Scan & Visit
+                  </p>
+
+                  <p className="mt-1 text-[9px] leading-4 text-slate-400 sm:text-[10px]">
+                    Scan the QR code to visit Shromobazar.
+                  </p>
+
+                  <a
+                    href="https://www.shromobazar.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-1 inline-flex items-center gap-1 text-[9px] font-semibold text-orange-300 hover:text-orange-200"
+                  >
+                    shromobazar.com
+                    <ArrowUpRight className="h-3 w-3" />
+                  </a>
+                </div>
               </div>
             </div>
           </div>
@@ -166,31 +175,19 @@ export function Footer() {
           </p>
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <Link
-              href="/"
-              className="transition hover:text-orange-300"
-            >
+            <Link href="/" className="transition hover:text-orange-300">
               Home
             </Link>
 
-            <Link
-              href="/workers"
-              className="transition hover:text-orange-300"
-            >
+            <Link href="/workers" className="transition hover:text-orange-300">
               Workers
             </Link>
 
-            <Link
-              href="/jobs"
-              className="transition hover:text-orange-300"
-            >
+            <Link href="/jobs" className="transition hover:text-orange-300">
               Jobs
             </Link>
 
-            <Link
-              href="/marketplace"
-              className="transition hover:text-orange-300"
-            >
+            <Link href="/marketplace" className="transition hover:text-orange-300">
               Marketplace
             </Link>
           </div>

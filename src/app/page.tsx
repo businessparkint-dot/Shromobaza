@@ -2319,17 +2319,15 @@ export default function HomePage() {
 <section className="border-b border-slate-200 bg-white px-3 py-2 sm:px-6 sm:py-3">
   <div className="mx-auto max-w-7xl">
     <Link
- href="/account"
-  className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl border border-orange-300 bg-gradient-to-r from-orange-500 to-orange-600 px-4 py-2 text-center font-black text-white shadow-sm transition hover:shadow-md"
->
-  <span>👷</span>
-  <span>
-    {language === "bn"
-      ? "শ্রমিক নিবন্ধন করুন"
-      : "WORKER REGISTRATION"}
-  </span>
-  <span>→</span>
-</Link>
+      href="/account?addIdentity=worker"
+      className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl border border-orange-300 bg-gradient-to-r from-orange-500 to-orange-600 px-4 py-2 text-center font-black text-white shadow-sm transition hover:shadow-md"
+    >
+      <span>👷</span>
+      <span>
+        {language === "bn" ? "শ্রমিক নিবন্ধন করুন" : "WORKER REGISTRATION"}
+      </span>
+      <span>→</span>
+    </Link>
   </div>
 </section>
 

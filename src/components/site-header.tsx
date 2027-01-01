@@ -1,15 +1,19 @@
+
 "use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/client";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   Bell,
   BookOpen,
   CheckCircle2,
   ChevronDown,
+  Clock3,
   Globe2,
+  History,
+  KeyRound,
   LogOut,
   EllipsisVertical,
   MessageCircle,
@@ -21,6 +25,8 @@ import {
   UserPlus,
   Wallet,
   X,
+  Plus,
+  Repeat,
 } from "lucide-react";
 
 const CURRENT_USER_KEY = "shromobazar_current_user";
@@ -52,7 +58,6 @@ const navigation = [
 
 export default function SiteHeader() {
   const pathname = usePathname();
-  const router = useRouter();
 
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [language, setLanguage] = useState<"bn" | "en">("bn");
@@ -67,7 +72,6 @@ export default function SiteHeader() {
 
   const isBn = language === "bn";
 
-  // Load saved language
   useEffect(() => {
     try {
       const saved = localStorage.getItem(LANGUAGE_KEY);
@@ -80,7 +84,6 @@ export default function SiteHeader() {
     }
   }, []);
 
-  // Load Supabase user and profile
   useEffect(() => {
     let mounted = true;
     let loading = false;
@@ -119,7 +122,6 @@ export default function SiteHeader() {
               sessionError.message
             );
           }
-
           return;
         }
 
@@ -200,7 +202,6 @@ export default function SiteHeader() {
 
     return () => {
       mounted = false;
-
       window.removeEventListener(
         "shromobazar-user-updated",
         handleUserUpdated
@@ -208,14 +209,12 @@ export default function SiteHeader() {
     };
   }, []);
 
-  // Close menus when navigating
   useEffect(() => {
     setAccountMenuOpen(false);
     setLanguageMenuOpen(false);
     setMobileOpen(false);
   }, [pathname]);
 
-  // Close menus outside click and Escape
   useEffect(() => {
     const handleOutsideClick = (event: MouseEvent | TouchEvent) => {
       const target = event.target as Node;
@@ -292,38 +291,98 @@ export default function SiteHeader() {
     event.preventDefault();
 
     const query = search.trim();
+    if (!query) return;
 
-    console.log(query)
     const params = new URLSearchParams();
-
-    if(query){
-      params.set("q", query)
-
-    }else return;
+    params.set("q", query);
 
     setMobileOpen(false);
-
-    // router.push(`/?search=${encodeURIComponent(query)}`);
-
-  
-    console.log(params)
-
-    window.location.href = params.toString()
-      ? `/search?${params.toString()}`
-      : "/search";
+    window.location.href = `/search?${params.toString()}`;
   };
 
-  // Account dropdown items
-  const accountMenuItems = [
+  const accountSections = [
     {
-      href: "/profile",
-      label: isBn ? "আমার প্রোফাইল" : "My Profile",
-      icon: User,
+      title: isBn ? "আমার অ্যাকাউন্ট" : "MY ACCOUNT",
+      items: [
+        {
+          href: "/profile",
+          label: isBn ? "আমার প্রোফাইল" : "My Profile",
+          icon: User,
+        },
+        {
+          href: "/settings",
+          label: isBn ? "অ্যাকাউন্ট সেটিংস" : "Account Settings",
+          icon: Settings,
+        },
+        {
+          href: "/settings",
+          label: isBn ? "সিকিউরিটি ও প্রাইভেসি" : "Security & Privacy",
+          icon: ShieldCheck,
+        },
+        {
+          href: "/history",
+          label: isBn ? "আমার হিস্টোরি" : "History",
+          icon: History,
+        },
+      ],
     },
+    {
+      title: isBn ? "পরিচয় ব্যবস্থাপনা" : "IDENTITY MANAGEMENT",
+      items: [
+        {
+          href: "/account",
+          label: isBn ? "পরিচয় পরিবর্তন করুন" : "Switch Identity",
+          icon: Repeat,
+        },
+       {
+  href: "/account?addIdentity=all",
+  label: isBn ? "নতুন পরিচয় তৈরি করুন" : "Create Identity",
+  icon: UserPlus,
+},
+      ],
+    },
+    {
+      title: isBn ? "সংযোগ ও সেবা" : "CONNECTIONS & SERVICES",
+      items: [
+        {
+          href: "/status-feed",
+          label: isBn ? "সোশ্যাল হাব" : "Social Hub",
+          icon: UsersRound,
+        },
+        {
+          href: "/wallet",
+          label: isBn ? "ওয়ালেট" : "Wallet",
+          icon: Wallet,
+        },
+        {
+          href: "/notifications",
+          label: isBn ? "নোটিফিকেশন" : "Notifications",
+          icon: Bell,
+        },
+        {
+          href: "/chat",
+          label: isBn ? "মেসেজ ও চ্যাট" : "Messages",
+          icon: MessageCircle,
+        },
+      ],
+    },
+  ];
+
+  const quickMenuItems = [
     {
       href: "/status-feed",
       label: isBn ? "সোশ্যাল হাব" : "Social Hub",
       icon: UsersRound,
+    },
+    {
+      href: "/chat",
+      label: isBn ? "কানেক্ট / চ্যাট" : "Connect / Chat",
+      icon: MessageCircle,
+    },
+    {
+      href: "/notifications",
+      label: isBn ? "নোটিফিকেশন" : "Notifications",
+      icon: Bell,
     },
     {
       href: "/wallet",
@@ -331,18 +390,129 @@ export default function SiteHeader() {
       icon: Wallet,
     },
     {
-      href: "/settings",
-      label: isBn ? "সেটিংস ও সিকিউরিটি" : "Settings & Security",
-      icon: Settings,
+      href: "/health",
+      label: isBn ? "মেডিকেল" : "Medical",
+      icon: ShieldCheck,
+    },
+    {
+      href: "/education",
+      label: isBn ? "শিক্ষা" : "Education",
+      icon: BookOpen,
     },
   ];
 
+  const menuLinkClass =
+    "group flex min-h-10 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-200 transition-all duration-200 hover:bg-white/10 hover:text-white";
+
+  const renderAccountDropdown = () => (
+    <div
+      role="menu"
+      className="absolute right-0 top-full z-[90] mt-3 w-[290px] max-w-[calc(100vw-16px)] overflow-hidden rounded-2xl border border-white/10 bg-[#090909] p-2 shadow-[0_20px_65px_rgba(0,0,0,0.65)] ring-1 ring-white/5"
+    >
+      {/* PROFILE HEADER */}
+      <div className="rounded-xl border border-white/10 bg-gradient-to-br from-[#191919] to-[#0d0d0d] p-3">
+        <div className="flex items-center gap-3">
+          <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-orange-500/70 bg-slate-800 text-white shadow-lg">
+            {user?.avatar_url ? (
+              <img
+                src={user.avatar_url}
+                alt={user.name || "Profile"}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <User className="h-6 w-6" />
+            )}
+            <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-[#111] bg-emerald-500" />
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-sm font-black text-white">
+              {user?.name || user?.phone || "User"}
+            </div>
+            <div className="mt-1 text-[10px] font-medium text-slate-400">
+              Shromobazar Account
+            </div>
+            <div className="mt-1 truncate text-[9px] text-slate-500">
+              {isBn ? "অ্যাকাউন্ট আইডি:" : "Account ID:"}{" "}
+              {user?.id ? user.id.slice(0, 12) : "—"}
+            </div>
+          </div>
+        </div>
+
+        <Link
+          href="/profile"
+          onClick={() => setAccountMenuOpen(false)}
+          className="mt-3 flex h-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-[10px] font-bold text-slate-200 transition hover:border-orange-500/50 hover:bg-orange-500/10 hover:text-orange-300"
+        >
+          {isBn ? "প্রোফাইল দেখুন" : "View Profile"}
+        </Link>
+      </div>
+
+      {/* ACCOUNT SECTIONS */}
+      <div className="max-h-[65vh] overflow-y-auto py-1 [scrollbar-width:thin] [scrollbar-color:#444_transparent]">
+        {accountSections.map((section, index) => (
+          <div key={section.title} className="pt-2">
+            <div className="px-3 pb-1.5 pt-1 text-[9px] font-black tracking-[0.14em] text-orange-400">
+              {section.title}
+            </div>
+
+            {section.items.map((item) => {
+              const Icon = item.icon;
+              const active = pathname === item.href;
+
+              return (
+                <Link
+                  key={`${item.href}-${item.label}`}
+                  href={item.href}
+                  role="menuitem"
+                  onClick={() => setAccountMenuOpen(false)}
+                  className={`${menuLinkClass} ${
+                    active
+                      ? "bg-orange-500/15 text-orange-300"
+                      : ""
+                  }`}
+                >
+                  <Icon
+                    className={`h-[17px] w-[17px] shrink-0 ${
+                      active
+                        ? "text-orange-400"
+                        : "text-slate-400 group-hover:text-orange-300"
+                    }`}
+                  />
+                  <span className="flex-1">{item.label}</span>
+                  {active && (
+                    <span className="h-1.5 w-1.5 rounded-full bg-orange-400" />
+                  )}
+                </Link>
+              );
+            })}
+
+            {index !== accountSections.length - 1 && (
+              <div className="mx-3 mt-2 border-t border-white/[0.07]" />
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* LOGOUT */}
+      <div className="mt-2 border-t border-white/10 pt-2">
+        <button
+          type="button"
+          role="menuitem"
+          onClick={handleLogout}
+          className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-bold text-red-400 transition hover:bg-red-500/10 hover:text-red-300"
+        >
+          <LogOut className="h-[17px] w-[17px]" />
+          {isBn ? "লগআউট" : "Logout"}
+        </button>
+      </div>
+    </div>
+  );
+
   return (
     <header className="sticky top-0 z-50 w-full border-b border-slate-200/80 bg-white/95 shadow-[0_6px_24px_rgba(15,23,42,0.08)] backdrop-blur-xl">
-
       {/* TOP HEADER */}
       <div className="mx-auto flex min-h-[60px] max-w-[1600px] items-center gap-2 px-2.5 py-2 sm:min-h-[72px] sm:gap-3 sm:px-5 lg:px-7">
-
         {/* LOGO */}
         <Link
           href="/"
@@ -366,7 +536,6 @@ export default function SiteHeader() {
         >
           <div className="relative flex h-9 w-full items-center overflow-hidden rounded-full border border-orange-300 bg-white shadow-sm ring-1 ring-blue-100 focus-within:border-orange-400">
             <Search className="ml-3.5 h-4 w-4 shrink-0 text-blue-500" />
-
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
@@ -377,7 +546,6 @@ export default function SiteHeader() {
               }
               className="min-w-0 flex-1 bg-transparent px-2.5 text-xs font-medium text-slate-700 outline-none placeholder:text-slate-400"
             />
-
             <button
               type="submit"
               aria-label="Search"
@@ -390,7 +558,6 @@ export default function SiteHeader() {
 
         {/* RIGHT ACTIONS */}
         <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
-
           {/* DESKTOP LANGUAGE MENU */}
           <div ref={languageMenuRef} className="relative hidden sm:block">
             <button
@@ -416,9 +583,9 @@ export default function SiteHeader() {
             {languageMenuOpen && (
               <div
                 role="menu"
-                className="absolute right-0 top-full z-[80] mt-2 w-48 overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl"
+                className="absolute right-0 top-full z-[80] mt-2 w-48 overflow-hidden rounded-xl border border-white/10 bg-[#090909] p-1.5 shadow-xl"
               >
-                <div className="px-2.5 py-2 text-[10px] font-black text-slate-500">
+                <div className="px-2.5 py-2 text-[10px] font-black text-slate-400">
                   {isBn ? "ভাষা নির্বাচন করুন" : "Choose language"}
                 </div>
 
@@ -428,8 +595,8 @@ export default function SiteHeader() {
                   onClick={() => changeLanguage("bn")}
                   className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2.5 text-left text-xs font-bold ${
                     isBn
-                      ? "bg-blue-50 text-blue-700"
-                      : "text-slate-700 hover:bg-slate-50"
+                      ? "bg-orange-500/15 text-orange-300"
+                      : "text-slate-200 hover:bg-white/10"
                   }`}
                 >
                   🇧🇩 বাংলা
@@ -444,8 +611,8 @@ export default function SiteHeader() {
                   onClick={() => changeLanguage("en")}
                   className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2.5 text-left text-xs font-bold ${
                     !isBn
-                      ? "bg-blue-50 text-blue-700"
-                      : "text-slate-700 hover:bg-slate-50"
+                      ? "bg-orange-500/15 text-orange-300"
+                      : "text-slate-200 hover:bg-white/10"
                   }`}
                 >
                   🌐 English
@@ -472,8 +639,8 @@ export default function SiteHeader() {
               <Link
                 href="/chat"
                 className="hidden h-9 w-9 items-center justify-center rounded-xl text-slate-600 transition hover:bg-blue-50 hover:text-blue-600 sm:flex"
-                aria-label="Connect"
-                title={isBn ? "কানেক্ট" : "Connect"}
+                aria-label="Messages"
+                title={isBn ? "মেসেজ" : "Messages"}
               >
                 <MessageCircle className="h-[18px] w-[18px]" />
               </Link>
@@ -495,7 +662,6 @@ export default function SiteHeader() {
           {/* ACCOUNT MENU */}
           {user ? (
             <div ref={accountMenuRef} className="relative">
-
               {/* DESKTOP ACCOUNT BUTTON */}
               <button
                 type="button"
@@ -527,7 +693,7 @@ export default function SiteHeader() {
                     {user.name || user.phone || "User"}
                   </span>
                   <span className="block text-[9px] font-medium text-slate-400">
-                    {isBn ? "আমার প্রোফাইল" : "My Profile"}
+                    {isBn ? "আমার অ্যাকাউন্ট" : "My Account"}
                   </span>
                 </span>
 
@@ -538,7 +704,7 @@ export default function SiteHeader() {
                 />
               </button>
 
-              {/* MOBILE PROFILE AVATAR */}
+              {/* MOBILE ACCOUNT BUTTON */}
               <button
                 type="button"
                 onClick={() => {
@@ -564,73 +730,7 @@ export default function SiteHeader() {
                 <span className="absolute bottom-0 right-0 h-2 w-2 rounded-full border border-white bg-emerald-500" />
               </button>
 
-              {/* ACCOUNT DROPDOWN */}
-              {accountMenuOpen && (
-                <div
-                  role="menu"
-                  className="absolute right-0 top-full z-[90] mt-2 w-[205px] max-w-[calc(100vw-20px)] overflow-hidden rounded-xl border border-slate-700 bg-[#111827] p-1.5 shadow-[0_14px_35px_rgba(0,0,0,0.30)]"
-                >
-                  <div className="mb-1 flex items-center gap-2.5 rounded-lg border-b border-white/10 px-2.5 py-2.5">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-700 text-white">
-                      {user.avatar_url ? (
-                        <img
-                          src={user.avatar_url}
-                          alt=""
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <User className="h-4 w-4" />
-                      )}
-                    </div>
-
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-xs font-bold text-white">
-                        {user.name || user.phone || "User"}
-                      </div>
-                      <div className="text-[9px] text-slate-400">
-                        Shromobazar Account
-                      </div>
-                    </div>
-                  </div>
-
-                  {accountMenuItems.map((item) => {
-                    const Icon = item.icon;
-
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        role="menuitem"
-                        onClick={() => setAccountMenuOpen(false)}
-                        className="flex min-h-9 w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[11px] font-medium text-slate-200 transition hover:bg-slate-700 hover:text-white"
-                      >
-                        <Icon className="h-4 w-4 shrink-0 text-slate-400" />
-                        <span>{item.label}</span>
-                      </Link>
-                    );
-                  })}
-
-                  <Link
-                    href="/notifications"
-                    role="menuitem"
-                    onClick={() => setAccountMenuOpen(false)}
-                    className="flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 py-2 text-[11px] font-medium text-slate-200 hover:bg-slate-700 hover:text-white"
-                  >
-                    <Bell className="h-4 w-4 shrink-0 text-slate-400" />
-                    {isBn ? "নোটিফিকেশন" : "Notifications"}
-                  </Link>
-
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={handleLogout}
-                    className="mt-1 flex min-h-9 w-full items-center gap-2.5 rounded-lg border-t border-white/10 px-2.5 py-2 text-left text-[11px] font-semibold text-red-300 transition hover:bg-red-500/15 hover:text-red-200"
-                  >
-                    <LogOut className="h-4 w-4 shrink-0" />
-                    {isBn ? "লগআউট" : "Logout"}
-                  </button>
-                </div>
-              )}
+              {accountMenuOpen && renderAccountDropdown()}
             </div>
           ) : (
             <>
@@ -650,7 +750,6 @@ export default function SiteHeader() {
                 {isBn ? "নিবন্ধন" : "Register"}
               </Link>
 
-              {/* MOBILE LOGIN / REGISTER */}
               <div className="flex shrink-0 items-center gap-1 sm:hidden">
                 <Link
                   href="/login"
@@ -671,7 +770,7 @@ export default function SiteHeader() {
             </>
           )}
 
-          {/* THREE-DOT MOBILE MENU */}
+          {/* MOBILE THREE-DOT MENU */}
           <div ref={mobileMenuRef} className="relative lg:hidden">
             <button
               type="button"
@@ -695,26 +794,26 @@ export default function SiteHeader() {
             {mobileOpen && (
               <div
                 id="mobile-menu"
-                className="absolute right-0 top-full z-[80] mt-2 w-[245px] max-w-[calc(100vw-16px)] overflow-hidden rounded-xl border border-slate-200 bg-white p-2 shadow-[0_15px_35px_rgba(15,23,42,0.18)]"
+                className="absolute right-0 top-full z-[80] mt-2 w-[260px] max-w-[calc(100vw-16px)] overflow-hidden rounded-2xl border border-white/10 bg-[#090909] p-2 shadow-[0_20px_60px_rgba(0,0,0,0.6)]"
               >
-                <div className="mb-1 flex items-center justify-between border-b border-slate-100 px-2 py-2">
-                  <span className="text-xs font-black text-slate-800">
+                <div className="mb-2 flex items-center justify-between border-b border-white/10 px-2 py-2">
+                  <span className="text-xs font-black text-white">
                     {isBn ? "দ্রুত মেনু" : "Quick Menu"}
                   </span>
 
                   <button
                     type="button"
                     onClick={() => changeLanguage(isBn ? "en" : "bn")}
-                    className="flex items-center gap-1 rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-700"
+                    className="flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2.5 py-1.5 text-[10px] font-bold text-slate-200 hover:bg-white/10"
                   >
-                    <Globe2 className="h-3 w-3" />
+                    <Globe2 className="h-3 w-3 text-orange-400" />
                     {isBn ? "বাংলা" : "English"}
                   </button>
                 </div>
 
                 {user && (
-                  <div className="mb-1 flex items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-2">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-600 text-white">
+                  <div className="mb-2 flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-2.5">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-orange-500/50 bg-slate-800 text-white">
                       {user.avatar_url ? (
                         <img
                           src={user.avatar_url}
@@ -727,87 +826,90 @@ export default function SiteHeader() {
                     </div>
 
                     <div className="min-w-0">
-                      <div className="truncate text-xs font-bold text-slate-800">
+                      <div className="truncate text-xs font-bold text-white">
                         {user.name || user.phone || "User"}
                       </div>
-                      <div className="text-[10px] text-slate-500">
-                        {isBn ? "সক্রিয় অ্যাকাউন্ট" : "Signed in"}
+                      <div className="mt-0.5 truncate text-[9px] text-slate-500">
+                        {isBn ? "অ্যাকাউন্ট আইডি:" : "Account ID:"}{" "}
+                        {user.id ? user.id.slice(0, 12) : "—"}
                       </div>
                     </div>
                   </div>
                 )}
 
-                {[
-                  {
-                    href: "/status-feed",
-                    label: isBn ? "সোশ্যাল হাব" : "Social Hub",
-                    icon: UsersRound,
-                  },
-                  {
-                    href: "/chat",
-                    label: isBn ? "কানেক্ট / চ্যাট" : "Connect / Chat",
-                    icon: MessageCircle,
-                  },
-                  {
-                    href: "/notifications",
-                    label: isBn ? "নোটিফিকেশন" : "Notifications",
-                    icon: Bell,
-                  },
-                  {
-                    href: "/wallet",
-                    label: isBn ? "ওয়ালেট" : "Wallet",
-                    icon: Wallet,
-                  },
-                  {
-                    href: "/health",
-                    label: isBn ? "মেডিকেল" : "Medical",
-                    icon: ShieldCheck,
-                  },
-                  {
-                    href: "/education",
-                    label: isBn ? "শিক্ষা" : "Education",
-                    icon: BookOpen,
-                  },
-                ].map((item) => {
-                  const Icon = item.icon;
+                <div className="space-y-0.5">
+                  {quickMenuItems.map((item) => {
+                    const Icon = item.icon;
 
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={() => setMobileOpen(false)}
-                      className="flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-blue-50 hover:text-blue-700"
-                    >
-                      <Icon className="h-4 w-4 text-slate-500" />
-                      {item.label}
-                    </Link>
-                  );
-                })}
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setMobileOpen(false)}
+                        className="flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-white/10 hover:text-orange-300"
+                      >
+                        <Icon className="h-4 w-4 text-slate-400" />
+                        {item.label}
+                      </Link>
+                    );
+                  })}
+                </div>
 
                 {user ? (
                   <>
-                    <Link
-                      href="/profile"
-                      onClick={() => setMobileOpen(false)}
-                      className="flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-700"
-                    >
-                      <User className="h-4 w-4 text-slate-500" />
-                      {isBn ? "আমার প্রোফাইল" : "My Profile"}
-                    </Link>
+                    <div className="my-2 border-t border-white/10" />
 
-                    <Link
-                      href="/settings"
-                      onClick={() => setMobileOpen(false)}
-                      className="flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-700"
-                    >
-                      <Settings className="h-4 w-4 text-slate-500" />
-                      {isBn ? "সেটিংস" : "Settings"}
-                    </Link>
+                    {[
+                      {
+                        href: "/profile",
+                        label: isBn ? "আমার প্রোফাইল" : "My Profile",
+                        icon: User,
+                      },
+                      {
+                        href: "/settings",
+                        label: isBn ? "অ্যাকাউন্ট সেটিংস" : "Account Settings",
+                        icon: Settings,
+                      },
+                      {
+                        href: "/settings",
+                        label: isBn ? "সিকিউরিটি ও প্রাইভেসি" : "Security & Privacy",
+                        icon: KeyRound,
+                      },
+                      {
+                        href: "/history",
+                        label: isBn ? "হিস্টোরি" : "History",
+                        icon: Clock3,
+                      },
+                      {
+                        href: "/account?addIdentity=worker",
+                        label: isBn ? "পরিচয় পরিবর্তন করুন" : "Switch Identity",
+                        icon: Repeat,
+                      },
+                      {
+                        href: "/account",
+                        label: isBn ? "নতুন পরিচয় তৈরি করুন" : "Create Identity",
+                        icon: Plus,
+                      },
+                    ].map((item) => {
+                      const Icon = item.icon;
+
+                      return (
+                        <Link
+                          key={`${item.href}-${item.label}`}
+                          href={item.href}
+                          onClick={() => setMobileOpen(false)}
+                          className="flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-white/10 hover:text-orange-300"
+                        >
+                          <Icon className="h-4 w-4 text-slate-400" />
+                          {item.label}
+                        </Link>
+                      );
+                    })}
 
                     <button
                       type="button"
                       onClick={handleLogout}
-                      className="mt-1 flex min-h-10 w-full items-center gap-2.5 rounded-lg border-t border-slate-100 px-2.5 py-2 text-left text-xs font-bold text-red-600 hover:bg-red-50"
+                      className="mt-2 flex min-h-10 w-full items-center gap-3 rounded-xl border-t border-white/10 px-3 py-2.5 text-left text-xs font-bold text-red-400 transition hover:bg-red-500/10"
                     >
                       <LogOut className="h-4 w-4" />
                       {isBn ? "লগআউট" : "Logout"}
@@ -817,7 +919,7 @@ export default function SiteHeader() {
                   <Link
                     href="/login"
                     onClick={() => setMobileOpen(false)}
-                    className="mt-1 flex min-h-10 items-center gap-2.5 rounded-lg border-t border-slate-100 px-2.5 py-2 text-xs font-bold text-blue-700 hover:bg-blue-50"
+                    className="mt-2 flex min-h-10 items-center gap-3 rounded-xl border-t border-white/10 px-3 py-2 text-xs font-bold text-orange-300 hover:bg-white/10"
                   >
                     <User className="h-4 w-4" />
                     {isBn ? "লগইন করুন" : "Sign in"}
@@ -834,7 +936,6 @@ export default function SiteHeader() {
         <form onSubmit={handleSearch}>
           <div className="flex h-9 items-center overflow-hidden rounded-full border border-orange-300 bg-white ring-1 ring-blue-100">
             <Search className="ml-3 h-4 w-4 shrink-0 text-blue-500" />
-
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
@@ -845,7 +946,6 @@ export default function SiteHeader() {
               }
               className="min-w-0 flex-1 bg-transparent px-2 text-[11px] outline-none"
             />
-
             <button
               type="submit"
               aria-label="Search"

@@ -47,7 +47,7 @@ export default function RegisterPage() {
             provider === "google"
               ? { access_type: "offline", prompt: "select_account" }
               : undefined,
-        },
+        }, 
       });
 
       if (error) throw error;
